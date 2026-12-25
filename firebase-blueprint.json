@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Catalog denim garment record managed server-side with per-size inventory",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "sku": { "type": "string", "maxLength": 40 },
+        "priceInr": { "type": "number" },
+        "category": { "type": "string", "maxLength": 60 },
+        "collections": { "type": "array" },
+        "colorway": { "type": "string", "maxLength": 80 },
+        "colorHex": { "type": "string", "maxLength": 16 },
+        "fit": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "maxLength": 40 },
+        "mediaType": { "type": "string", "maxLength": 40 },
+        "totalStock": { "type": "number" }
+      },
+      "required": ["slug", "name", "sku", "priceInr", "colorway", "status"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Authenticated user shopping bag line item",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "size": { "type": "string", "maxLength": 8, "pattern": "^(28|30|32|34|36)$" },
+        "quantity": { "type": "number" },
+        "addedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "productId", "size", "quantity", "addedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Authenticated user saved garment entry",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "addedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "productId", "addedAt"]
+    },
+    "StockAlert": {
+      "title": "StockAlert",
+      "description": "Authenticated user restock or capsule release notification request",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "size": { "type": "string", "maxLength": 8, "pattern": "^(28|30|32|34|36)$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "productId", "size", "email", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Server-validated order record with honest UPI/PhonePe payment state",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "maxLength": 24 },
+        "paymentStatus": { "type": "string", "maxLength": 40 },
+        "orderStatus": { "type": "string", "maxLength": 40 },
+        "subtotalInr": { "type": "number" },
+        "shippingInr": { "type": "number" },
+        "totalInr": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "orderNumber", "paymentMethod", "paymentStatus", "orderStatus", "totalInr", "createdAt"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Server-managed mailing list subscription record",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Server-managed customer inquiry submission",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["name", "email", "subject", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Publicly readable garment catalog managed solely by backend Admin SDK"
+    },
+    "/cartItems/{itemId}": {
+      "schema": "CartItem",
+      "description": "User-owned shopping bag line items"
+    },
+    "/wishlistItems/{itemId}": {
+      "schema": "WishlistItem",
+      "description": "User-owned saved wishlist garments"
+    },
+    "/stockAlerts/{alertId}": {
+      "schema": "StockAlert",
+      "description": "User-owned restock/drop notification requests"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Server-created orders readable strictly by their owner"
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": "NewsletterSubscriber",
+      "description": "Server-only newsletter subscription log"
+    },
+    "/contactInquiries/{inquiryId}": {
+      "schema": "ContactInquiry",
+      "description": "Server-only contact form submissions"
+    }
+  }
+}

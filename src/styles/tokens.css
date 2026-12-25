@@ -1,0 +1,47 @@
+:root {
+  /* Core Palette — Washed Charcoal, Deep Black, Concrete Grey, Off-White, Muted Metallic Silver */
+  --ob-black: #0b0b0c;
+  --ob-charcoal-950: #111214;
+  --ob-charcoal-900: #18191c;
+  --ob-charcoal-800: #222428;
+  --ob-charcoal-700: #2f3136;
+  --ob-concrete-600: #4a4b4f;
+  --ob-concrete-500: #6c6f75;
+  --ob-concrete-400: #8f9298;
+  --ob-silver: #b8bcc2;
+  --ob-offwhite: #eae8e3;
+  --ob-paper: #f3f1ec;
+  --ob-patch: #b57746;
+
+  /* Surfaces & Lines */
+  --bg-page: var(--ob-black);
+  --bg-elevated: var(--ob-charcoal-950);
+  --bg-card: var(--ob-charcoal-900);
+  --bg-studio: var(--ob-concrete-600);
+  --line-subtle: rgba(234, 232, 227, 0.11);
+  --line-strong: rgba(234, 232, 227, 0.24);
+  --line-dark: rgba(11, 11, 12, 0.14);
+
+  /* Ink */
+  --ink-primary: var(--ob-offwhite);
+  --ink-secondary: var(--ob-silver);
+  --ink-muted: var(--ob-concrete-400);
+  --ink-dark: var(--ob-black);
+
+  /* Typography */
+  --font-display: 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Layout & Motion */
+  --max-width: 1440px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --nav-height: 68px;
+  --bar-height: 32px;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-med: 380ms;
+  --dur-slow: 720ms;
+  --radius: 0px;
+}

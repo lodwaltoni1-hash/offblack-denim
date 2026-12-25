@@ -1,0 +1,163 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - products/{productId}: public catalog garment docs managed exclusively by backend Admin SDK (server-side inventory).
+// - cartItems/{uid}_{productId}_{size}: { ownerId: string (immutable), productId: string (immutable, slug), size: string (immutable, 28|30|32|34|36), quantity: int (1..10), addedAt: string (immutable, ISO-8601) }
+// - wishlistItems/{uid}_{productId}: { ownerId: string (immutable), productId: string (immutable, slug), addedAt: string (immutable, ISO-8601) }
+// - stockAlerts/{uid}_{productId}_{size}: { ownerId: string (immutable), productId: string (immutable, slug), size: string (immutable, 28|30|32|34|36), email: string (<=160), createdAt: string (immutable, ISO-8601) }
+// - orders/{orderId}: server-created orders with authoritative pricing, inventory transactions, and UPI/PhonePe payment state.
+// - newsletterSubscribers/{id}: server-only newsletter mailing list entries.
+// - contactInquiries/{id}: server-only customer inquiry records.
+//
+// Access Matrix:
+// - products: get/list = public (open catalog browsing); create/update/delete = server Admin SDK only.
+// - cartItems: get/list/create/delete = owner only (ownerId == request.auth.uid); update = owner only (quantity mutable).
+// - wishlistItems: get/list/create/delete = owner only (ownerId == request.auth.uid); update = denied.
+// - stockAlerts: get/list/create/delete = owner only (ownerId == request.auth.uid); update = owner only (email mutable).
+// - orders: get/list = owner only (ownerId == request.auth.uid); create/update/delete = server Admin SDK only.
+// - newsletterSubscribers: all client reads/writes denied (server Admin SDK only).
+// - contactInquiries: all client reads/writes denied (server Admin SDK only).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 5
+        && email.size() <= 160
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
+    }
+
+    function isValidProductId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 120
+        && id.matches("^[a-z0-9-]+$");
+    }
+
+    function isValidSize(sz) {
+      return sz is string && sz in ['28', '30', '32', '34', '36'];
+    }
+
+    function isValidIsoString(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
+    function isValidCartItem(data) {
+      return hasRequiredFields(data, ['ownerId', 'productId', 'size', 'quantity', 'addedAt'])
+        && hasOnlyAllowedFields(data, ['ownerId', 'productId', 'size', 'quantity', 'addedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidProductId(data.productId)
+        && isValidSize(data.size)
+        && data.quantity is int
+        && data.quantity >= 1
+        && data.quantity <= 10
+        && isValidIsoString(data.addedAt);
+    }
+
+    function isValidWishlistItem(data) {
+      return hasRequiredFields(data, ['ownerId', 'productId', 'addedAt'])
+        && hasOnlyAllowedFields(data, ['ownerId', 'productId', 'addedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidProductId(data.productId)
+        && isValidIsoString(data.addedAt);
+    }
+
+    function isValidStockAlert(data) {
+      return hasRequiredFields(data, ['ownerId', 'productId', 'size', 'email', 'createdAt'])
+        && hasOnlyAllowedFields(data, ['ownerId', 'productId', 'size', 'email', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && isValidProductId(data.productId)
+        && isValidSize(data.size)
+        && isValidEmail(data.email)
+        && isValidIsoString(data.createdAt);
+    }
+
+    // Public catalog read; server-only inventory mutations
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // User-owned shopping bag items
+    match /cartItems/{itemId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidCartItem(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && itemId == request.auth.uid + '_' + request.resource.data.productId + '_' + request.resource.data.size;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidCartItem(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'productId', 'size', 'addedAt']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // User-owned saved wishlist items
+    match /wishlistItems/{itemId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidWishlistItem(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && itemId == request.auth.uid + '_' + request.resource.data.productId;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // User-owned restock notification alerts
+    match /stockAlerts/{alertId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidStockAlert(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && alertId == request.auth.uid + '_' + request.resource.data.productId + '_' + request.resource.data.size;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidStockAlert(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'productId', 'size', 'createdAt']);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Server-created orders readable strictly by their owner
+    match /orders/{orderId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // Server-only newsletter mailing list
+    match /newsletterSubscribers/{subscriberId} {
+      allow read, write: if false;
+    }
+
+    // Server-only customer inquiries
+    match /contactInquiries/{inquiryId} {
+      allow read, write: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
